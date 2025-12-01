@@ -1,0 +1,8 @@
+# Google OAuth credentials
+# Create at: https://console.cloud.google.com/apis/credentials
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+
+# Cookie encryption key
+# Generate with: openssl rand -hex 32
+COOKIE_ENCRYPTION_KEY=

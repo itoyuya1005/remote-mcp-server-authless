@@ -1,19 +1,28 @@
+import OAuthProvider from "@cloudflare/workers-oauth-provider";
 import { McpAgent } from "agents/mcp";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { GoogleHandler, type GoogleOAuthProps } from "./google-handler";
+
+// Props type for authenticated user information
+type Props = GoogleOAuthProps;
 
 // Define our MCP agent with tools
-export class MyMCP extends McpAgent {
+export class MyMCP extends McpAgent<Env, {}, Props> {
 	server = new McpServer({
-		name: "Authless Calculator",
+		name: "Authenticated Calculator",
 		version: "1.0.0",
 	});
 
 	async init() {
 		// Simple addition tool
-		this.server.tool("add", { a: z.number(), b: z.number() }, async ({ a, b }) => ({
-			content: [{ type: "text", text: String(a + b) }],
-		}));
+		this.server.tool(
+			"add",
+			{ a: z.number(), b: z.number() },
+			async ({ a, b }) => ({
+				content: [{ type: "text", text: String(a + b) }],
+			}),
+		);
 
 		// Calculator tool with multiple operations
 		this.server.tool(
@@ -51,21 +60,35 @@ export class MyMCP extends McpAgent {
 				return { content: [{ type: "text", text: String(result) }] };
 			},
 		);
+
+		// Tool to get current user info (demonstrates auth context usage)
+		this.server.tool("whoami", {}, async () => {
+			const userInfo = this.props;
+			if (!userInfo || !userInfo.email) {
+				return {
+					content: [{ type: "text", text: "Not authenticated" }],
+				};
+			}
+			return {
+				content: [
+					{
+						type: "text",
+						text: `Authenticated as: ${userInfo.name} (${userInfo.email})`,
+					},
+				],
+			};
+		});
 	}
 }
 
-export default {
-	fetch(request: Request, env: Env, ctx: ExecutionContext) {
-		const url = new URL(request.url);
-
-		if (url.pathname === "/sse" || url.pathname === "/sse/message") {
-			return MyMCP.serveSSE("/sse").fetch(request, env, ctx);
-		}
-
-		if (url.pathname === "/mcp") {
-			return MyMCP.serve("/mcp").fetch(request, env, ctx);
-		}
-
-		return new Response("Not found", { status: 404 });
+// Export with OAuthProvider wrapping the MCP handlers
+export default new OAuthProvider({
+	apiHandlers: {
+		"/sse": MyMCP.serveSSE("/sse"),
+		"/mcp": MyMCP.serve("/mcp"),
 	},
-};
+	defaultHandler: GoogleHandler,
+	authorizeEndpoint: "/authorize",
+	tokenEndpoint: "/token",
+	clientRegistrationEndpoint: "/register",
+});

@@ -4,13 +4,17 @@
  */
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "remote-mcp-server-authless",
+	"name": "remote-mcp-server-auth",
 	"main": "src/index.ts",
 	"compatibility_date": "2025-03-10",
-	"compatibility_flags": ["nodejs_compat"],
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
 	"migrations": [
 		{
-			"new_sqlite_classes": ["MyMCP"],
+			"new_sqlite_classes": [
+				"MyMCP"
+			],
 			"tag": "v1"
 		}
 	],
@@ -21,6 +25,23 @@
 				"name": "MCP_OBJECT"
 			}
 		]
+	},
+	// KV namespace for OAuth token storage
+	"kv_namespaces": [
+		{
+			"binding": "OAUTH_KV",
+			"id": "4f97eb87498545e78e5d87ea8377589c"
+		}
+	],
+	// Environment variables
+	"vars": {
+		// Set to your Google Workspace domain to restrict access
+		// Example: "example.com"
+		"ALLOWED_DOMAIN": ""
+	},
+	// Development server settings
+	"dev": {
+		"port": 8788
 	},
 	"observability": {
 		"enabled": true
